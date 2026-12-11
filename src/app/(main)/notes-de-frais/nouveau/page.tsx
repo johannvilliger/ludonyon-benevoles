@@ -64,7 +64,7 @@ export default async function NouvelleNoteDeFraisPage() {
               name="montant"
               required
               min="0.01"
-              step="0.05"
+              step="0.01"
               className={CHAMP}
             />
           </div>

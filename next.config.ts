@@ -15,6 +15,12 @@ const nextConfig: NextConfig = {
       // côté navigateur, voir resizeImage.ts).
       bodySizeLimit: "220mb",
     },
+    // Par défaut, Next.js (proxy.ts, ex-middleware) ne tamponne que les 10
+    // premiers Mo du corps d'une requête avant de la transmettre à la route
+    // — ce qui tronquait silencieusement l'envoi de plusieurs photos de
+    // justificatifs sur /notes-de-frais. On aligne cette limite sur celle
+    // des server actions ci-dessus.
+    proxyClientMaxBodySize: "220mb",
   },
   turbopack: {
     resolveAlias: {

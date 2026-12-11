@@ -63,7 +63,7 @@ function findDocumentCorners(cv: AnyCv, src: AnyCv): Point[] | null {
   const blurred = new cv.Mat();
   const edges = new cv.Mat();
   const dilated = new cv.Mat();
-  const kernel = cv.Mat.ones(3, 3, cv.CV_8U);
+  const kernel = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(3, 3));
   const contours = new cv.MatVector();
   const hierarchy = new cv.Mat();
 
