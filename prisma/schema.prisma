@@ -13,20 +13,20 @@ datasource db {
 // Role est une chaîne validée côté application (voir src/lib/roles.ts)
 // parmi "BENEVOLE" | "RESPONSABLE" | "COMITE".
 model User {
-  id                     String   @id @default(cuid())
+  id                     String    @id @default(cuid())
   name                   String
   // Facultatif : un·e bénévole ajouté·e juste pour figurer dans les
   // plannings (sans compte de connexion) n'a ni email ni mot de passe —
   // voir createVolunteer dans actions/organisation.ts.
-  email                  String?  @unique
+  email                  String?   @unique
   passwordHash           String?
-  role                   String   @default("BENEVOLE")
-  active                 Boolean  @default(true)
+  role                   String    @default("BENEVOLE")
+  active                 Boolean   @default(true)
   phone                  String?
   skills                 String? // compétences / disponibilités en texte libre
   photoPath              String? // nom de fichier dans le dossier de stockage des photos, hors dépôt git
-  calendarToken          String   @unique @default(cuid())
-  wantsOpeningReminders  Boolean  @default(false)
+  calendarToken          String    @unique @default(cuid())
+  wantsOpeningReminders  Boolean   @default(false)
   // Dernière activité (connexion ou simple navigation sur une page,
   // limité à une écriture toutes les 5 minutes — voir le callback jwt
   // dans auth.ts). Visible dans Espace organisation > Bénévoles.
@@ -43,7 +43,7 @@ model User {
   // (répartition automatique, sièges manuels, recherche de remplaçant) et
   // masque ses champs de disponibilité d'ouvertures sur son profil et sa
   // fiche — seule la disponibilité aux animations reste pertinente.
-  unavailableForOpenings Boolean  @default(false)
+  unavailableForOpenings Boolean   @default(false)
   // Fréquence de disponibilité pour le planning des ouvertures — voir
   // OPENING_FREQUENCIES dans src/lib/frequencies.ts. Éditable par le/la
   // bénévole et par un responsable/comité ; utilisée par la répartition
@@ -62,10 +62,10 @@ model User {
   // coupe restent modifiables même sans l'avoir reçu : ça permet de savoir
   // directement lequel donner le jour où on en prête ou en remet un. Le
   // pull doit être rendu si le/la bénévole quitte l'association.
-  poloReceived           Boolean  @default(false)
+  poloReceived           Boolean   @default(false)
   poloSize               String?
   poloCut                String?
-  pullReceived           Boolean  @default(false)
+  pullReceived           Boolean   @default(false)
   pullSize               String?
   pullCut                String?
   // Lien vers le compte LudoApp (gestion de la ludothèque, repo séparé)
@@ -74,24 +74,32 @@ model User {
   // soit automatiquement à la création d'un·e bénévole "fantôme" (sans
   // email, juste pour le planning), auquel cas LudoApp crée lui-même un
   // compte technique désactivé pour l'occasion.
-  ludoAppUserId          String?  @unique
-  createdAt              DateTime @default(now())
-  updatedAt              DateTime @updatedAt
+  ludoAppUserId          String?   @unique
+  // Coché par le comité (Espace organisation > Bénévoles) : reçoit la
+  // notification des nouvelles notes de frais, peut télécharger les
+  // justificatifs et changer le statut d'un dossier. Indépendant du rôle —
+  // en pratique un membre du comité, mais pas forcément tous.
+  isComptable            Boolean   @default(false)
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
 
-  announcements      Announcement[]
-  events             Event[]
-  signups            EventSignup[]
-  vacations          Vacation[]
-  taskAssignees      TaskAssignee[]
-  pushSubscriptions  PushSubscription[]
-  openingShifts      OpeningShiftAssignee[]
-  availabilities     VolunteerAvailability[]
-  groupMemberships   GroupMembership[]
-  comiteItems        ComiteItem[]
-  comiteItemDeclines ComiteItemDecline[]
-  comiteItemNotes    ComiteItemNote[]
-  shiftCallsLaunched OpeningShift[]
-  ludoAppHours       LudoAppHoursCache?
+  announcements          Announcement[]
+  events                 Event[]
+  signups                EventSignup[]
+  vacations              Vacation[]
+  taskAssignees          TaskAssignee[]
+  pushSubscriptions      PushSubscription[]
+  openingShifts          OpeningShiftAssignee[]
+  availabilities         VolunteerAvailability[]
+  groupMemberships       GroupMembership[]
+  comiteItems            ComiteItem[]
+  comiteItemDeclines     ComiteItemDecline[]
+  comiteItemNotes        ComiteItemNote[]
+  shiftCallsLaunched     OpeningShift[]
+  ludoAppHours           LudoAppHoursCache?
+  expenseReports         ExpenseReport[]         @relation("ExpenseReportFor")
+  expenseReportsCreated  ExpenseReport[]         @relation("ExpenseReportCreatedBy")
+  expenseReportsReviewed ExpenseReport[]         @relation("ExpenseReportStatusBy")
 
   @@index([role])
 }
@@ -143,17 +151,19 @@ model VolunteerAvailability {
 // un item du module Comité, voir notifyComiteAboutItem) | "UNFILLED_SHIFT"
 // (alerte hebdomadaire créneaux sans personne, voir
 // checkAndSendUnfilledShiftAlerts) | "SHIFT_CALL" (bouton "Lancer un
-// appel" sur un créneau non pourvu, voir launchShiftCall).
+// appel" sur un créneau non pourvu, voir launchShiftCall) |
+// "EXPENSE_REPORT" (nouvelle note de frais envoyée aux comptables, voir
+// notifyComptablesOfNewExpenseReport).
 model PushNotificationLog {
-  id             String   @id @default(cuid())
-  category       String
-  title          String   @db.VarChar(255)
-  body           String   @db.Text
-  recipients     Int
+  id              String   @id @default(cuid())
+  category        String
+  title           String   @db.VarChar(255)
+  body            String   @db.Text
+  recipients      Int
   // Noms des destinataires au moment de l'envoi (liste figée, séparée par
   // des virgules) : un compte renommé ou supprimé par la suite ne modifie
   // pas l'historique déjà consigné.
-  recipientNames String?  @db.Text
+  recipientNames  String?  @db.Text
   // Nom du groupe d'activité ciblé au moment de l'envoi, si la notification
   // a été envoyée à un groupe plutôt qu'à "Tous les bénévoles" ou
   // "Responsables et comité" — figé comme recipientNames, un groupe
@@ -163,7 +173,7 @@ model PushNotificationLog {
   // n'est pas forcément un·e responsable/comité (ex. GROUP_PEER) — figé
   // comme les autres noms de cette table.
   authorName      String?  @db.VarChar(200)
-  createdAt      DateTime @default(now())
+  createdAt       DateTime @default(now())
 
   @@index([createdAt])
 }
@@ -218,29 +228,29 @@ model Announcement {
 }
 
 model Event {
-  id          String   @id @default(cuid())
-  title       String
-  description String?
-  location    String?
-  startsAt    DateTime
-  endsAt      DateTime?
-  paid        Boolean  @default(false)
+  id            String    @id @default(cuid())
+  title         String
+  description   String?
+  location      String?
+  startsAt      DateTime
+  endsAt        DateTime?
+  paid          Boolean   @default(false)
   // Archivé plutôt que supprimé directement, pour ne jamais perdre les
   // présences/heures liées sans confirmation explicite (voir deleteEvent).
-  active      Boolean  @default(true)
+  active        Boolean   @default(true)
   // "ALL" | "COMITE". Une séance comité (audience "COMITE") est invisible
   // pour tout le monde sauf les membres du comité : listes, page de
   // gestion, ordre du jour et enregistrement audio (voir les vérifications
   // de rôle explicites, pas seulement un masquage dans l'UI).
-  audience    String   @default("ALL")
-  agenda      String?  @db.Text
+  audience      String    @default("ALL")
+  agenda        String?   @db.Text
   // Nom de fichier dans le dossier de stockage des enregistrements, hors
   // dépôt git ET hors public/ (jamais servi par une URL statique — voir
   // la route API dédiée qui vérifie le rôle avant de streamer le fichier).
   recordingPath String?
-  createdById String
-  createdBy   User     @relation(fields: [createdById], references: [id])
-  createdAt   DateTime @default(now())
+  createdById   String
+  createdBy     User      @relation(fields: [createdById], references: [id])
+  createdAt     DateTime  @default(now())
 
   // Modèle utilisé pour créer cet événement (ex. "Troc annuel"), le cas
   // échéant — sert uniquement à générer les tâches à la création ; la
@@ -287,11 +297,11 @@ model EventTaskTemplate {
 }
 
 model EventSignup {
-  id                 String   @id @default(cuid())
+  id                 String    @id @default(cuid())
   eventId            String
-  event              Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  event              Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
   userId             String
-  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user               User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   wantsReminder      Boolean   @default(false)
   reminderSentAt     DateTime?
   seekingReplacement Boolean   @default(false)
@@ -307,13 +317,13 @@ model EventSignup {
 
 // Tâche optionnelle liée à un événement (pas tous les événements n'en ont).
 model Task {
-  id        String    @id @default(cuid())
+  id        String   @id @default(cuid())
   eventId   String
-  event     Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
   title     String
   dueDate   DateTime
-  done      Boolean   @default(false)
-  createdAt DateTime  @default(now())
+  done      Boolean  @default(false)
+  createdAt DateTime @default(now())
 
   // Rappel push envoyé aux assigné·e·s N jours avant dueDate (null = pas de
   // rappel). 0 = le jour même de l'échéance. Voir checkAndSendTaskReminders.
@@ -359,9 +369,9 @@ model OpeningShift {
   // actions/planning.ts) — affiché aux responsables/comité pour éviter
   // que plusieurs ne lancent le même appel sans le savoir. N'empêche pas
   // un second appel délibéré (relance).
-  callLaunchedAt   DateTime?
-  callLaunchedById String?
-  callLaunchedBy   User?      @relation(fields: [callLaunchedById], references: [id], onDelete: SetNull)
+  callLaunchedAt      DateTime?
+  callLaunchedById    String?
+  callLaunchedBy      User?     @relation(fields: [callLaunchedById], references: [id], onDelete: SetNull)
 
   assignees OpeningShiftAssignee[]
 
@@ -468,21 +478,21 @@ model ComiteItemCategory {
 // tâche a en plus une priorité, une échéance facultative, un statut fait/à
 // faire, et peut être déclinée (voir ComiteItemDecline).
 model ComiteItem {
-  id          String    @id @default(cuid())
-  type        String    @default("TACHE")
+  id          String              @id @default(cuid())
+  type        String              @default("TACHE")
   title       String
-  description String?   @db.Text
+  description String?             @db.Text
   // "BASSE" | "NORMALE" | "HAUTE" | "URGENTE" — pertinent seulement pour
   // une tâche (toujours null pour une note).
   priority    String?
-  dueDate     DateTime? @db.Date
-  done        Boolean   @default(false)
+  dueDate     DateTime?           @db.Date
+  done        Boolean             @default(false)
   categoryId  String?
   category    ComiteItemCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   authorId    String
-  author      User      @relation(fields: [authorId], references: [id])
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  author      User                @relation(fields: [authorId], references: [id])
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
 
   declines ComiteItemDecline[]
   notes    ComiteItemNote[]
@@ -584,4 +594,51 @@ model LudoAppHoursCache {
   // { "2025": { totalMinutes, parActivite: [{ nom, minutes }] }, ... }
   parAnnee     Json
   fetchedAt    DateTime @default(now())
+}
+
+// Une note de frais ("dossier") : un motif, un montant réclamé, et une ou
+// plusieurs pages justificatives (voir ExpenseReportPage). Éditable par
+// userId tant que statut = "EN_ATTENTE" (voir actions/expenseReports.ts) ;
+// figé dès que le/la comptable passe au statut suivant. createdById diffère
+// de userId quand un membre du comité crée le dossier pour quelqu'un
+// d'autre (voir createExpenseReport).
+// statut : "EN_ATTENTE" | "RECU" | "REMBOURSE".
+model ExpenseReport {
+  id                String    @id @default(cuid())
+  userId            String
+  user              User      @relation("ExpenseReportFor", fields: [userId], references: [id])
+  createdById       String
+  createdBy         User      @relation("ExpenseReportCreatedBy", fields: [createdById], references: [id])
+  motif             String
+  montant           Decimal   @db.Decimal(10, 2)
+  depenseDate       DateTime? @db.Date
+  note              String?   @db.Text
+  statut            String    @default("EN_ATTENTE")
+  statutChangedAt   DateTime?
+  statutChangedById String?
+  statutChangedBy   User?     @relation("ExpenseReportStatusBy", fields: [statutChangedById], references: [id], onDelete: SetNull)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  pages ExpenseReportPage[]
+
+  @@index([userId])
+  @@index([statut])
+}
+
+// Un fichier justificatif (photo scannée ou PDF) d'un dossier — plusieurs
+// pages possibles pour un même justificatif (ex. ticket recto-verso).
+// fileName : nom de fichier dans storage/notes-frais/, hors dépôt Git et
+// hors public/, comme les enregistrements de séance et les sauvegardes —
+// accès via une route API qui vérifie le rôle à chaque appel.
+model ExpenseReportPage {
+  id        String        @id @default(cuid())
+  reportId  String
+  report    ExpenseReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  fileName  String
+  mimeType  String
+  order     Int           @default(0)
+  createdAt DateTime      @default(now())
+
+  @@index([reportId])
 }

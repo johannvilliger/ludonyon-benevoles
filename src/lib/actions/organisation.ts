@@ -1623,3 +1623,18 @@ export async function triggerManualBackup() {
   await runDatabaseBackup();
   revalidatePath("/organisation/parametres");
 }
+
+// ---------- Notes de frais : désignation des comptables ----------
+
+// Réservé au comité (pas juste responsable/comité) : donne accès aux
+// justificatifs financiers de tout le monde et au changement de statut
+// des dossiers — même niveau de sensibilité que le rôle lui-même.
+export async function toggleComptable(formData: FormData) {
+  await requireComiteUser();
+  const id = String(formData.get("id"));
+
+  const target = await prisma.user.findUniqueOrThrow({ where: { id }, select: { isComptable: true } });
+  await prisma.user.update({ where: { id }, data: { isComptable: !target.isComptable } });
+
+  revalidatePath("/organisation/benevoles");
+}

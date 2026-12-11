@@ -14,6 +14,7 @@ const links = [
 
 // Réservé au rôle COMITE (pas aux responsables) — voir requireComiteUser.
 const comiteLink = { href: "/organisation/comite", label: "Comité" };
+const notesDeFraisLink = { href: "/organisation/notes-de-frais", label: "Notes de frais" };
 
 export default async function OrganisationLayout({
   children,
@@ -21,7 +22,8 @@ export default async function OrganisationLayout({
   children: React.ReactNode;
 }) {
   const user = await requireOrganisationUser();
-  const visibleLinks = user.role === "COMITE" ? [...links, comiteLink] : links;
+  const visibleLinks =
+    user.role === "COMITE" ? [...links, notesDeFraisLink, comiteLink] : links;
 
   return (
     <div>

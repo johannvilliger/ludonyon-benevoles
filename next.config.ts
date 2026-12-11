@@ -16,6 +16,18 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "220mb",
     },
   },
+  turbopack: {
+    resolveAlias: {
+      // @techstark/opencv-js (scanner de notes de frais, chargé
+      // dynamiquement côté client uniquement — voir documentScanner.ts)
+      // référence `require("fs")` derrière un `if (ENVIRONMENT_IS_NODE)`
+      // qui n'est jamais vrai dans un navigateur, mais Turbopack tente
+      // quand même de résoudre "fs" pour le bundle client et échoue (pas
+      // de polyfill fs pour le navigateur). Un module vide suffit : ce
+      // chemin n'est de toute façon jamais exécuté côté client.
+      fs: { browser: "./src/lib/emptyBrowserModule.js" },
+    },
+  },
 };
 
 export default nextConfig;

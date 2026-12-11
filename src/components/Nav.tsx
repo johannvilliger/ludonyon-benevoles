@@ -10,6 +10,7 @@ import {
   Megaphone,
   CalendarDays,
   CalendarClock,
+  ReceiptSwissFranc,
   Settings,
   LogOut,
   Menu,
@@ -27,6 +28,7 @@ const LINKS = [
   { href: "/annonces", label: "Annonces", icon: Megaphone },
   { href: "/evenements", label: "Événements", icon: CalendarDays },
   { href: "/planning", label: "Planning", icon: CalendarClock },
+  { href: "/notes-de-frais", label: "Notes de frais", icon: ReceiptSwissFranc },
 ];
 
 const COLLAPSE_KEY = "ludonyon-nav-collapsed";

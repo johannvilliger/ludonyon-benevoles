@@ -29,6 +29,7 @@ import {
   updateVolunteerPhoto,
   addVacationForUser,
   deleteVacationForUser,
+  toggleComptable,
 } from "@/lib/actions/organisation";
 
 export default async function OrganisationBenevolesPage({
@@ -509,6 +510,23 @@ export default async function OrganisationBenevolesPage({
                     </div>
                   </details>
                 </form>
+
+                {currentUser.role === "COMITE" && (
+                  <form action={toggleComptable} className="mt-2">
+                    <input type="hidden" name="id" value={u.id} />
+                    <button
+                      type="submit"
+                      className={`rounded-full px-2.5 py-1 text-xs ${
+                        u.isComptable
+                          ? "bg-emerald-100 text-emerald-800"
+                          : "border border-stone-300 text-stone-500 hover:bg-stone-100"
+                      }`}
+                      title="Reçoit les notes de frais, peut télécharger les justificatifs et changer leur statut"
+                    >
+                      {u.isComptable ? "✓ Comptable" : "Désigner comme comptable"}
+                    </button>
+                  </form>
+                )}
 
                 {(!isSelf || showArchived) && (
                   <div className="mt-2 flex flex-wrap items-center gap-2">
