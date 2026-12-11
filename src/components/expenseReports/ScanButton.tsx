@@ -39,7 +39,8 @@ export default function ScanButton({
       onCaptured(scanned);
     } catch (err) {
       console.error("Échec du scan, envoi de la photo brute :", err);
-      setError("Détection automatique indisponible, photo ajoutée telle quelle.");
+      const detail = err instanceof Error ? err.message : String(err);
+      setError(`Détection automatique indisponible (${detail}), photo ajoutée telle quelle.`);
       // Repli : la photo telle quelle plutôt que de tout perdre.
       onCaptured(file);
     } finally {

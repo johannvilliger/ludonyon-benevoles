@@ -110,7 +110,7 @@ export default async function NoteDeFraisDetailPage({
                 name="montant"
                 required
                 min="0.01"
-                step="0.05"
+                step="0.01"
                 defaultValue={report.montant.toString()}
                 className={CHAMP}
               />
@@ -139,6 +139,15 @@ export default async function NoteDeFraisDetailPage({
           </p>
           {report.note && <p className="mt-1 whitespace-pre-wrap text-stone-600">{report.note}</p>}
         </div>
+      )}
+
+      {canDownload && report.pages.length > 0 && (
+        <a
+          href={`/api/notes-de-frais/${report.id}/pdf`}
+          className="mt-4 inline-block rounded-lg border border-stone-300 px-3 py-1.5 text-sm text-stone-600 hover:bg-stone-100"
+        >
+          📄 Télécharger le dossier (PDF)
+        </a>
       )}
 
       <h2 className="mt-6 text-sm font-semibold text-stone-900">
